@@ -1,0 +1,235 @@
+{
+  "entities": {
+    "Ps4Game": {
+      "title": "Ps4Game",
+      "description": "A scanned or manually added PS4 download entry with enriched metadata and cover art.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the user who owns this game record."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Display title of the PS4 game or package."
+        },
+        "cusaId": {
+          "type": "string",
+          "maxLength": 20,
+          "pattern": "^[A-Z0-9\\-]*$",
+          "description": "PlayStation Title ID such as CUSA-00900."
+        },
+        "contentType": {
+          "type": "string",
+          "enum": ["Spiel", "Update", "DLC", "Theme", "App"],
+          "description": "Type of PS4 package."
+        },
+        "genre": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Primary game genre."
+        },
+        "releaseYear": {
+          "type": "string",
+          "maxLength": 10,
+          "description": "Release year."
+        },
+        "developer": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Developer studio name."
+        },
+        "publisher": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Publisher name."
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "German game synopsis and overview."
+        },
+        "coverUrl": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "URL or relative asset path to the cover image."
+        },
+        "backCoverNote": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Short tagline or feature summary shown on the 3D back cover."
+        },
+        "region": {
+          "type": "string",
+          "maxLength": 20,
+          "description": "Package region code such as EUR, USA, JPN."
+        },
+        "version": {
+          "type": "string",
+          "maxLength": 30,
+          "description": "Package version string such as v01.00."
+        },
+        "firmware": {
+          "type": "string",
+          "maxLength": 20,
+          "description": "Minimum firmware tag if detected in filename."
+        },
+        "fileName": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Original scanned filename."
+        },
+        "filePath": {
+          "type": "string",
+          "maxLength": 600,
+          "description": "Relative folder path on the scanned drive."
+        },
+        "driveLabel": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Friendly name of the source hard drive or folder."
+        },
+        "fileSizeBytes": {
+          "type": "number",
+          "description": "File size in bytes."
+        },
+        "uskRating": {
+          "type": "string",
+          "maxLength": 20,
+          "description": "Age rating such as USK 16."
+        },
+        "ratingScore": {
+          "type": "number",
+          "description": "Review score from 0 to 100."
+        },
+        "playStatus": {
+          "type": "string",
+          "enum": ["Offen", "Spiele ich", "Durchgespielt", "Archiviert"],
+          "description": "Personal library status."
+        },
+        "favorite": {
+          "type": "boolean",
+          "description": "Whether the game is marked as favorite."
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "Personal user notes."
+        },
+        "metadataLoaded": {
+          "type": "boolean",
+          "description": "Whether external metadata enrichment has run."
+        },
+        "sourceUrl": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "Grounded reference URL for metadata attribution."
+        },
+        "accentColor": {
+          "type": "string",
+          "maxLength": 20,
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "description": "Accent hex color derived from cover palette."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "cusaId",
+        "contentType",
+        "genre",
+        "releaseYear",
+        "developer",
+        "publisher",
+        "description",
+        "coverUrl",
+        "backCoverNote",
+        "region",
+        "version",
+        "firmware",
+        "fileName",
+        "filePath",
+        "driveLabel",
+        "fileSizeBytes",
+        "uskRating",
+        "ratingScore",
+        "playStatus",
+        "favorite",
+        "notes",
+        "metadataLoaded",
+        "sourceUrl",
+        "accentColor",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StorageDrive": {
+      "title": "StorageDrive",
+      "description": "Metadata summary of a scanned external hard drive or folder.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "totalFiles": {
+          "type": "number"
+        },
+        "totalBytes": {
+          "type": "number"
+        },
+        "lastScannedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "label",
+        "totalFiles",
+        "totalBytes",
+        "lastScannedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/games/{gameId}": {
+      "schema": { "$ref": "#/entities/Ps4Game" },
+      "description": "Private collection of PS4 game downloads owned by the authenticated user."
+    },
+    "/users/{userId}/drives/{driveId}": {
+      "schema": { "$ref": "#/entities/StorageDrive" },
+      "description": "Private collection of scanned drive summaries owned by the authenticated user."
+    }
+  }
+}

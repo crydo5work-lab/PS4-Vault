@@ -1,0 +1,6 @@
+{
+  "name": "PS4 Vault",
+  "description": "Datenbank- und 3D-Galerie-App zum Einlesen lokaler PS4-Downloads von Festplatten, automatischem Abrufen von Covern und Spielbeschreibungen sowie interaktiver 3D-Präsentation.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

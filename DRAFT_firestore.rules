@@ -1,0 +1,191 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwnerPath(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isVerifiedOwnerPath(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isValidStr(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    function isValidNonEmptyStr(val, maxLen) {
+      return val is string && val.size() >= 1 && val.size() <= maxLen;
+    }
+
+    function isValidGame(data, userId) {
+      return data.keys().hasAll([
+        'ownerId', 'title', 'cusaId', 'contentType', 'genre', 'releaseYear',
+        'developer', 'publisher', 'description', 'coverUrl', 'backCoverNote',
+        'region', 'version', 'firmware', 'fileName', 'filePath', 'driveLabel',
+        'fileSizeBytes', 'uskRating', 'ratingScore', 'playStatus', 'favorite',
+        'notes', 'metadataLoaded', 'sourceUrl', 'accentColor', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId', 'title', 'cusaId', 'contentType', 'genre', 'releaseYear',
+        'developer', 'publisher', 'description', 'coverUrl', 'backCoverNote',
+        'region', 'version', 'firmware', 'fileName', 'filePath', 'driveLabel',
+        'fileSizeBytes', 'uskRating', 'ratingScore', 'playStatus', 'favorite',
+        'notes', 'metadataLoaded', 'sourceUrl', 'accentColor', 'createdAt', 'updatedAt'
+      ])
+      && data.ownerId == userId
+      && isValidId(data.ownerId)
+      && isValidNonEmptyStr(data.title, 160)
+      && isValidStr(data.cusaId, 20)
+      && data.cusaId.matches('^[A-Z0-9\\-]*$')
+      && data.contentType in ['Spiel', 'Update', 'DLC', 'Theme', 'App']
+      && isValidStr(data.genre, 60)
+      && isValidStr(data.releaseYear, 10)
+      && isValidStr(data.developer, 100)
+      && isValidStr(data.publisher, 100)
+      && isValidStr(data.description, 2000)
+      && isValidStr(data.coverUrl, 1000)
+      && isValidStr(data.backCoverNote, 500)
+      && isValidStr(data.region, 20)
+      && isValidStr(data.version, 30)
+      && isValidStr(data.firmware, 20)
+      && isValidStr(data.fileName, 300)
+      && isValidStr(data.filePath, 600)
+      && isValidStr(data.driveLabel, 80)
+      && (data.fileSizeBytes is int || data.fileSizeBytes is float)
+      && data.fileSizeBytes >= 0 && data.fileSizeBytes <= 2000000000000
+      && isValidStr(data.uskRating, 20)
+      && (data.ratingScore is int || data.ratingScore is float)
+      && data.ratingScore >= 0 && data.ratingScore <= 100
+      && data.playStatus in ['Offen', 'Spiele ich', 'Durchgespielt', 'Archiviert']
+      && data.favorite is bool
+      && isValidStr(data.notes, 1000)
+      && data.metadataLoaded is bool
+      && isValidStr(data.sourceUrl, 1000)
+      && isValidStr(data.accentColor, 20)
+      && data.accentColor.matches('^#[0-9a-fA-F]{6}$')
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidDrive(data, userId) {
+      return data.keys().hasAll([
+        'ownerId', 'label', 'totalFiles', 'totalBytes', 'lastScannedAt', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId', 'label', 'totalFiles', 'totalBytes', 'lastScannedAt', 'createdAt', 'updatedAt'
+      ])
+      && data.ownerId == userId
+      && isValidId(data.ownerId)
+      && isValidNonEmptyStr(data.label, 80)
+      && (data.totalFiles is int || data.totalFiles is float)
+      && data.totalFiles >= 0 && data.totalFiles <= 100000
+      && (data.totalBytes is int || data.totalBytes is float)
+      && data.totalBytes >= 0 && data.totalBytes <= 50000000000000
+      && data.lastScannedAt is timestamp
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId}/games/{gameId} {
+      allow get: if isOwnerPath(userId) && isValidId(userId) && isValidId(gameId);
+      allow list: if isOwnerPath(userId) && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isVerifiedOwnerPath(userId)
+        && isValidId(userId)
+        && isValidId(gameId)
+        && isValidGame(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedOwnerPath(userId)
+        && isValidId(userId)
+        && isValidId(gameId)
+        && isValidGame(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Update personal status, favorite or notes
+          incoming().diff(existing()).affectedKeys().hasOnly(['playStatus', 'favorite', 'notes', 'updatedAt'])
+          ||
+          // Action: Enrich or edit game metadata & cover art
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'cusaId', 'contentType', 'genre', 'releaseYear',
+            'developer', 'publisher', 'description', 'coverUrl', 'backCoverNote',
+            'region', 'version', 'firmware', 'fileName', 'filePath', 'driveLabel',
+            'fileSizeBytes', 'uskRating', 'ratingScore', 'metadataLoaded',
+            'sourceUrl', 'accentColor', 'updatedAt'
+          ])
+          ||
+          // Action: Full edit including personal flags
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'cusaId', 'contentType', 'genre', 'releaseYear',
+            'developer', 'publisher', 'description', 'coverUrl', 'backCoverNote',
+            'region', 'version', 'firmware', 'fileName', 'filePath', 'driveLabel',
+            'fileSizeBytes', 'uskRating', 'ratingScore', 'playStatus', 'favorite',
+            'notes', 'metadataLoaded', 'sourceUrl', 'accentColor', 'updatedAt'
+          ])
+        );
+
+      allow delete: if isVerifiedOwnerPath(userId)
+        && isValidId(userId)
+        && isValidId(gameId)
+        && existing().ownerId == request.auth.uid;
+    }
+
+    match /users/{userId}/drives/{driveId} {
+      allow get: if isOwnerPath(userId) && isValidId(userId) && isValidId(driveId);
+      allow list: if isOwnerPath(userId) && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isVerifiedOwnerPath(userId)
+        && isValidId(userId)
+        && isValidId(driveId)
+        && isValidDrive(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && incoming().lastScannedAt == request.time;
+
+      allow update: if isVerifiedOwnerPath(userId)
+        && isValidId(userId)
+        && isValidId(driveId)
+        && isValidDrive(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().lastScannedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'label', 'totalFiles', 'totalBytes', 'lastScannedAt', 'updatedAt'
+        ]);
+
+      allow delete: if isVerifiedOwnerPath(userId)
+        && isValidId(userId)
+        && isValidId(driveId)
+        && existing().ownerId == request.auth.uid;
+    }
+  }
+}
